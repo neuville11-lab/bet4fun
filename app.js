@@ -240,9 +240,9 @@ function statusMarkup(bet) {
 }
 function reviewActions(bet) {
   const available = eventFinished(bet);
-  const label = available ? 'Buscar resultado' : 'Disponible al finalizar';
+  const disabled = available ? '' : 'disabled';
   const help = available ? '' : '<small class="analysis-locked-hint">Se habilitará tras la hora estimada de finalización.</small>';
-  return `<div class="review-actions"><button data-analyze="${escapeHtml(bet.id)}" ${available ? '' : 'disabled'}>${label}</button>${help}</div>`;
+  return '<div class="review-actions"><button data-analyze="' + escapeHtml(bet.id) + '" ' + disabled + '>' + (available ? 'Buscar resultado' : 'Disponible al finalizar') + '</button><button class="manual-review-button" data-manual-review="' + escapeHtml(bet.id) + '" ' + disabled + '>Introducir resultado</button>' + help + '</div>';
 }
 function workflowMarkup(_bet) { return ''; }
 
@@ -255,7 +255,8 @@ function rowMarkup(bet) {
 }
 function bindBetActions() {
   $$('[data-review]').forEach(button => button.addEventListener('click', () => settleBet(button.dataset.id, button.dataset.review)));
-  $$('[data-analyze]').forEach(button => button.addEventListener('click', () => analyzeBet(button.dataset.analyze)));
+  $('[data-analyze]').forEach(button => button.addEventListener('click', () => analyzeBet(button.dataset.analyze)));
+  $('[data-manual-review]').forEach(button => button.addEventListener('click', () => openManualReview(button.dataset.manualReview)));
   $$('[data-toggle-fb]').forEach(button => button.addEventListener('click', () => {
     const bet = bets.find(item => item.id === button.dataset.toggleFb); if (!bet) return;
     bet.promoEligible = !bet.promoEligible; bet.promoStatus = bet.promoEligible ? 'pending' : 'none'; save();
@@ -317,10 +318,95 @@ function editBetNote(id) {
   });
   backdrop.querySelector('textarea').focus();
 }
+const BETFAIR_EXCHANGE_COMMISSION = 0.02;
+function isBetfairExchange(leg) {
+  return /betfair\s*exchange/i.test(String(leg.bookmaker || ''));
+}
+function commissionNote(bet) {
+  return bet.legs.some(isBetfairExchange) ? 'Comisión de Betfair Exchange estimada al 2% sobre beneficios positivos; la tarifa real depende de tu cuenta y del mercado.' : '';
+}
+function parseSpanishAmount(value) {
+  const clean = String(value || '').replace(/\s/g, '');
+  const normalized = clean.includes(',') ? clean.replace(/\./g, '').replace(',', '.') : clean;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : NaN;
+}
+function exchangeLiability(leg) {
+  const match = String(leg.selection || '').match(/\b(?:riesgo|obligaci[oó]n(?:es)?|liability)\s*(?::|de)?\s*(?:€|EUR)?\s*([\d.,]+)/i);
+  const parsed = match ? parseSpanishAmount(match[1]) : NaN;
+  return Number.isFinite(parsed) ? parsed : Number(leg.stake || 0) * Math.max(0, Number(leg.odds || 1) - 1);
+}
+function calculateActualProfit(bet, outcomes) {
+  return Number(outcomes.reduce((total, outcome, index) => {
+    const leg = bet.legs[index] || {};
+    const stake = Number(leg.stake || 0), odds = Number(leg.odds || 1);
+    const exchange = isBetfairExchange(leg);
+    const selection = String(leg.selection || '');
+    const isLay = exchange && /\b(?:contra|lay)\b/i.test(selection);
+    const isFreebet = bet.type === 'Freebet' && /\b(?:freebet|apuesta gratuita)\b/i.test(selection);
+    if (outcome === 'void') return total;
+    if (exchange && isLay) {
+      if (outcome === 'won') return total + stake * (1 - BETFAIR_EXCHANGE_COMMISSION);
+      if (outcome === 'lost') return total - exchangeLiability(leg);
+      return total;
+    }
+    if (outcome === 'won') {
+      const grossProfit = stake * Math.max(0, odds - 1);
+      return total + grossProfit * (exchange ? 1 - BETFAIR_EXCHANGE_COMMISSION : 1);
+    }
+    if (outcome === 'lost') return total - (isFreebet ? 0 : stake);
+    return total;
+  }, 0).toFixed(2));
+}
+function openManualReview(id) {
+  const bet = bets.find(item => item.id === id);
+  if (!bet || !eventFinished(bet)) return;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'analysis-backdrop';
+  const legs = bet.legs.map((leg, index) => {
+    const outcome = ['won', 'lost', 'void'].includes(leg.outcome) ? leg.outcome : '';
+    return '<label class="analysis-leg manual-leg"><span><b>' + escapeHtml(leg.bookmaker) + '</b><small>' + escapeHtml(leg.selection) + '</small></span><select data-manual-outcome="' + index + '" aria-label="Resultado de ' + escapeHtml(leg.bookmaker) + '"><option value="">Selecciona el resultado</option><option value="won" ' + (outcome === 'won' ? 'selected' : '') + '>Ganada</option><option value="lost" ' + (outcome === 'lost' ? 'selected' : '') + '>Perdida</option><option value="void" ' + (outcome === 'void' ? 'selected' : '') + '>Anulada</option></select></label>';
+  }).join('');
+  backdrop.innerHTML = '<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="manual-title"><div class="modal-head"><div><div class="eyebrow">VERIFICACIÓN MANUAL</div><h2 id="manual-title">' + escapeHtml(bet.event) + '</h2></div><button type="button" class="close-button" data-manual-close aria-label="Cerrar">×</button></div><p class="analysis-help">Indica el resultado liquidado en cada casa. BET4FUN calculará el beneficio neto estimado. Comprueba siempre la liquidación oficial.</p><form class="analysis-form manual-review-form">' + legs + '<div class="manual-profit-preview"><span>Beneficio / pérdida neta</span><b data-manual-profit>Elige el resultado de cada apuesta</b></div><p class="analysis-help">' + escapeHtml(commissionNote(bet)) + '</p><div class="form-actions"><button type="button" class="secondary-button" data-manual-close>Cancelar</button><button type="submit" class="primary-button" data-save-manual disabled>Guardar resultado</button></div></form></section>';
+  document.body.append(backdrop);
+  const close = () => backdrop.remove();
+  backdrop.querySelectorAll('[data-manual-close]').forEach(button => button.addEventListener('click', close));
+  backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
+  const selects = [...backdrop.querySelectorAll('[data-manual-outcome]')];
+  const preview = backdrop.querySelector('[data-manual-profit]');
+  const saveButton = backdrop.querySelector('[data-save-manual]');
+  const refreshPreview = () => {
+    const outcomes = selects.map(select => select.value);
+    const ready = outcomes.length === bet.legs.length && outcomes.every(Boolean);
+    saveButton.disabled = !ready;
+    preview.textContent = ready ? money(calculateActualProfit(bet, outcomes)) : 'Elige el resultado de cada apuesta';
+  };
+  selects.forEach(select => select.addEventListener('change', refreshPreview));
+  backdrop.querySelector('.manual-review-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const outcomes = selects.map(select => select.value);
+    if (outcomes.some(outcome => !['won', 'lost', 'void'].includes(outcome))) return;
+    bet.legs.forEach((leg, index) => { leg.outcome = outcomes[index]; });
+    bet.actualProfit = calculateActualProfit(bet, outcomes);
+    bet.result = outcomes.every(outcome => outcome === 'void') ? 'void' : bet.actualProfit >= 0 ? 'won' : 'lost';
+    bet.verifiedAt = new Date().toISOString();
+    bet.verificationMethod = 'manual';
+    saveButton.disabled = true;
+    saveButton.textContent = 'Guardando…';
+    try { await save(); close(); }
+    catch (error) {
+      saveButton.disabled = false;
+      saveButton.textContent = 'Guardar resultado';
+      preview.textContent = 'No se pudo sincronizar: ' + error.message;
+    }
+  });
+  refreshPreview();
+}
+
 async function analyzeBet(id) {
   const bet = bets.find(item => item.id === id); if (!bet || !eventFinished(bet)) return;
   const backdrop = document.createElement('div'); backdrop.className = 'analysis-backdrop';
-  backdrop.innerHTML = `<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-title"><div class="modal-head"><div><div class="eyebrow">ANÁLISIS AUTOMÁTICO</div><h2 id="analysis-title">${escapeHtml(bet.event)}</h2></div><button type="button" class="close-button" data-close-analysis aria-label="Cerrar">×</button></div><p class="analysis-help">BET4FUN consultará los datos del partido y comparará cada selección automáticamente. Revisa siempre la liquidación en la casa de apuestas, porque sus reglas y correcciones pueden variar.</p><div class="auto-analysis-status" role="status">Preparando consulta…</div><div class="auto-analysis-results"></div><div class="form-actions"><button type="button" class="secondary-button" data-close-analysis>Cerrar</button><button type="button" class="primary-button" data-run-auto-check>Buscar resultado</button></div></section>`;
+  backdrop.innerHTML = '<section class="analysis-modal" role="dialog" aria-modal="true" aria-labelledby="analysis-title"><div class="modal-head"><div><div class="eyebrow">ANÁLISIS AUTOMÁTICO</div><h2 id="analysis-title">' + escapeHtml(bet.event) + '</h2></div><button type="button" class="close-button" data-close-analysis aria-label="Cerrar">×</button></div><p class="analysis-help">BET4FUN intentará consultar el resultado y comparar cada selección. La cobertura depende del deporte y del mercado. Comprueba siempre la liquidación en la casa.</p><div class="auto-analysis-status" role="status">Preparando consulta…</div><div class="auto-analysis-results"></div><div class="form-actions"><button type="button" class="secondary-button" data-close-analysis>Cerrar</button><button type="button" class="secondary-button" data-run-manual>Introducir resultado manual</button><button type="button" class="primary-button" data-run-auto-check>Buscar resultado</button></div></section>';
   document.body.append(backdrop);
   const close = () => backdrop.remove();
   backdrop.querySelectorAll('[data-close-analysis]').forEach(button => button.addEventListener('click', close));
@@ -328,6 +414,7 @@ async function analyzeBet(id) {
   const status = backdrop.querySelector('.auto-analysis-status');
   const results = backdrop.querySelector('.auto-analysis-results');
   const run = backdrop.querySelector('[data-run-auto-check]');
+  backdrop.querySelector('[data-run-manual]').addEventListener('click', () => { backdrop.remove(); openManualReview(id); });
   const apiUrl = String(window.BET4FUN_API_URL || '').replace(/\/$/, '');
   if (!apiUrl) {
     status.textContent = 'La consulta automática todavía no está conectada. Falta configurar el backend de resultados.';
@@ -355,13 +442,15 @@ async function analyzeBet(id) {
         status.textContent = 'La respuesta no contiene un resultado completo y fiable para todas las selecciones.';
         return;
       }
+      const outcomes = data.legs.map(item => item.outcome);
       data.legs.forEach((item, index) => { bet.legs[index].outcome = item.outcome; });
-      bet.actualProfit = Number(data.actualProfit || 0);
-      bet.result = data.result || (data.legs.every(item => item.outcome === 'void') ? 'void' : bet.actualProfit >= 0 ? 'won' : 'lost');
+      bet.actualProfit = calculateActualProfit(bet, outcomes);
+      bet.result = outcomes.every(outcome => outcome === 'void') ? 'void' : bet.actualProfit >= 0 ? 'won' : 'lost';
       bet.verifiedAt = data.checkedAt || new Date().toISOString();
+      bet.verificationMethod = 'automatic';
       await save();
-      status.textContent = data.game?.status ? `Partido finalizado · ${data.game.status}` : 'Resultado consultado automáticamente.';
-      results.innerHTML = data.legs.map((item, index) => `<div class="analysis-result-row"><b>${escapeHtml(bet.legs[index].bookmaker)}</b><span>${escapeHtml(bet.legs[index].selection)}</span><strong class="outcome-${item.outcome}">${item.outcome === 'won' ? 'Ganada' : item.outcome === 'lost' ? 'No ganada' : 'Anulada'}${item.actual != null ? ` · ${escapeHtml(item.actual)}` : ''}</strong></div>`).join('') + `<p class="analysis-help">${escapeHtml(data.warning || 'Comprueba también la liquidación en la casa de apuestas.')}</p>`;
+      status.textContent = data.game?.status ? 'Partido finalizado · ' + data.game.status : 'Resultado consultado automáticamente.';
+      results.innerHTML = data.legs.map((item, index) => '<div class="analysis-result-row"><b>' + escapeHtml(bet.legs[index].bookmaker) + '</b><span>' + escapeHtml(bet.legs[index].selection) + '</span><strong class="outcome-' + item.outcome + '">' + (item.outcome === 'won' ? 'Ganada' : item.outcome === 'lost' ? 'No ganada' : 'Anulada') + (item.actual != null ? ' · ' + escapeHtml(item.actual) : '') + '</strong></div>').join('') + '<p class="analysis-help">Beneficio neto estimado: <b>' + money(bet.actualProfit) + '</b>. ' + escapeHtml(data.warning || 'Comprueba también la liquidación en la casa de apuestas.') + ' ' + commissionNote(bet) + '</p>';
       run.textContent = 'Volver a consultar';
       run.disabled = false;
     } catch (error) {
@@ -377,11 +466,13 @@ function renderRows() {
   const sorted = [...bets].sort((a, b) => b.date.localeCompare(a.date) || new Date(b.eventAt) - new Date(a.eventAt));
   const filtered = $('#filter-type')?.value || 'Todas';
   const visible = sorted.filter(b => filtered === 'Todas' || b.type === filtered);
-  $('#recent-rows').innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
+  const recentRows = $('#recent-rows');
+  if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
   $('#all-rows').innerHTML = visible.map(rowMarkup).join('');
-  $('#empty-note').classList.toggle('visible', !sorted.length);
+  const emptyNote = $('#empty-note');
+  if (emptyNote) emptyNote.classList.toggle('visible', !sorted.length);
   $('#list-empty').classList.toggle('visible', !visible.length);
-  $('#list-summary').textContent = `${visible.length} ${visible.length === 1 ? 'apuesta registrada' : 'apuestas registradas'}`;
+  $('#list-summary').textContent = visible.length + ' ' + (visible.length === 1 ? 'apuesta registrada' : 'apuestas registradas');
 }
 function renderDays() {
   const grouped = new Map();
@@ -446,10 +537,23 @@ function updateDashboard() {
   const today = todayKey(), todayBets = bets.filter(b => b.date === today);
   const potentialToday = todayBets.filter(b => openBet(b) && !needsReview(b)).reduce((s, b) => s + potential(b), 0);
   const pending = bets.filter(openBet).length;
+  const monthBets = bets.filter(b => String(b.date || '').slice(0, 7) === today.slice(0, 7));
+  const yearBets = bets.filter(b => String(b.date || '').slice(0, 4) === today.slice(0, 4));
+  const writePeriod = (periodBets, profitId, summaryId) => {
+    const settled = periodBets.filter(b => ['won', 'lost', 'void'].includes(b.result));
+    const profit = settled.reduce((sum, b) => sum + Number(b.actualProfit || 0), 0);
+    const wins = settled.filter(b => b.result === 'won').length;
+    const losses = settled.filter(b => b.result === 'lost').length;
+    const voids = settled.filter(b => b.result === 'void').length;
+    $('#' + profitId).textContent = money(profit);
+    $('#' + summaryId).textContent = settled.length + ' verificadas de ' + periodBets.length + ' · ' + wins + ' ganadas · ' + losses + ' perdidas' + (voids ? ' · ' + voids + ' anuladas' : '');
+  };
   $('#total-profit').textContent = money(potentialToday);
   $('#pending-count').textContent = pending;
   $('#total-staked').textContent = money(todayBets.reduce((s, b) => s + totalStake(b), 0));
   $('#daily-count').textContent = todayBets.length;
+  writePeriod(monthBets, 'month-profit', 'month-summary');
+  writePeriod(yearBets, 'year-profit', 'year-summary');
   $('#promo-page-earned').textContent = money(bets.filter(b => b.type === 'Freebet' && b.result === 'won').reduce((s, b) => s + Number(b.actualProfit || 0), 0));
   $('#promo-count').textContent = bets.filter(b => b.type === 'Freebet').length;
   $('#bet-count').textContent = bets.length;
@@ -498,7 +602,7 @@ function showPage(name) {
   if (name === 'usuarios' && !isAdmin) name = 'dashboard';
   $$('.page').forEach(page => page.classList.toggle('active-page', page.id === `page-${name}`));
   $$('.nav-item').forEach(link => link.classList.toggle('active', link.dataset.page === name));
-  $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'SureBet.com', promos: 'Freebets', datos: 'Datos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
+  $('#crumb-name').textContent = ({ dashboard: 'Resumen', apuestas: 'Mis apuestas', surebet: 'Apuesta Segura', promos: 'Freebets', datos: 'Datos', capturas: 'Capturas', usuarios: 'Usuarios' })[name] || 'Resumen';
   history.replaceState(null, '', `#${name}`);
   if (name === 'capturas') return renderCaptures();
   if (name === 'usuarios') return loadAdminUsers();
