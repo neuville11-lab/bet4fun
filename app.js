@@ -255,8 +255,8 @@ function rowMarkup(bet) {
 }
 function bindBetActions() {
   $$('[data-review]').forEach(button => button.addEventListener('click', () => settleBet(button.dataset.id, button.dataset.review)));
-  $('[data-analyze]').forEach(button => button.addEventListener('click', () => analyzeBet(button.dataset.analyze)));
-  $('[data-manual-review]').forEach(button => button.addEventListener('click', () => openManualReview(button.dataset.manualReview)));
+  document.querySelectorAll('[data-analyze]').forEach(button => button.addEventListener('click', () => analyzeBet(button.dataset.analyze)));
+  document.querySelectorAll('[data-manual-review]').forEach(button => button.addEventListener('click', () => openManualReview(button.dataset.manualReview)));
   $$('[data-toggle-fb]').forEach(button => button.addEventListener('click', () => {
     const bet = bets.find(item => item.id === button.dataset.toggleFb); if (!bet) return;
     bet.promoEligible = !bet.promoEligible; bet.promoStatus = bet.promoEligible ? 'pending' : 'none'; save();
