@@ -103,7 +103,6 @@
         }
       }
       const oauth = new URLSearchParams(location.hash.slice(1));
-      const oauth = new URLSearchParams(location.hash.slice(1));
       const accessToken = oauth.get('access_token');
       const refreshToken = oauth.get('refresh_token');
       if (accessToken && refreshToken && window.supabase?.createClient && window.BET4FUN_SUPABASE_URL && window.BET4FUN_SUPABASE_ANON_KEY) {
