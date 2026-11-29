@@ -95,6 +95,7 @@ function hideCloudGate() {
   document.body.classList.remove('cloud-locked');
 }
 async function loginWithGoogle() {
+  try { sessionStorage.removeItem('bet4fun-auth-error'); } catch {}
   if (!supabaseConfigReady) {
     window.alert('Falta configurar BET4FUN_SUPABASE_URL y BET4FUN_SUPABASE_ANON_KEY en supabase-config.js.');
     return;
@@ -200,6 +201,14 @@ async function initializeCloud() {
   }
   const { data, error } = await cloud.auth.getSession();
   if (error) { showCloudGate(`No se pudo comprobar la sesión: ${error.message}`, true); setCloudStatus('Error de conexión', true); return; }
+  let callbackError = '';
+  try { callbackError = sessionStorage.getItem('bet4fun-auth-error') || ''; } catch {}
+  if (callbackError && !data.session) {
+    try { sessionStorage.removeItem('bet4fun-auth-error'); } catch {}
+    showCloudGate(`No se pudo completar el inicio de sesión: ${callbackError}`, true);
+    setCloudStatus('Error al conectar', true);
+    return;
+  }
   await acceptCloudSession(data.session);
   cloud.auth.onAuthStateChange((_event, session) => { queueMicrotask(() => acceptCloudSession(session)); });
 }
