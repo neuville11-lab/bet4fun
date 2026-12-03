@@ -267,17 +267,6 @@ function bindBetActions() {
   }));
   $$('[data-open-capture]').forEach(button => button.addEventListener('click', () => openLinkedCapture(button.dataset.openCapture)));
   $('[data-open-cloud-capture]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudCapture)));
-MethodInvocationException: 
-Line |
-  16 |  … -edit-odds]')"); $b=$c.IndexOf("  $('[data-edit-note]')",$a); [Conso …
-     |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | Exception calling "IndexOf" with "2" argument(s): "Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'startIndex')"
-MethodInvocationException: 
-Line |
-  16 |  … $('[data-edit-note]')",$a); [Console]::Write($c.Substring($a,$b-$a))
-     |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | Exception calling "Substring" with "2" argument(s): "startIndex ('-1') must be a non-negative value. (Parameter 'startIndex')
-Actual value was -1."
   $$('[data-edit-note]').forEach(button => button.addEventListener('click', () => editBetNote(button.dataset.editNote)));
   $$('[data-delete-bet]').forEach(button => button.addEventListener('click', async () => {
     const id = button.dataset.deleteBet;
