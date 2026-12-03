@@ -529,6 +529,31 @@ function renderRows() {
   const sorted = [...bets].sort((a, b) => b.date.localeCompare(a.date) || new Date(b.eventAt) - new Date(a.eventAt));
   const filtered = $('#filter-type')?.value || 'Todas';
   const visible = sorted.filter(b => filtered === 'Todas' || b.type === filtered);
+  const isFinalized = bet => (bet.result && bet.result !== 'pending') || bet.legs?.some(leg => leg.outcome);
+  const pending = visible.filter(bet => !isFinalized(bet));
+  const finalized = visible.filter(isFinalized);
+  const recentRows = $('#recent-rows');
+  if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
+  $('#all-rows').innerHTML = pending.map(rowMarkup).join('');
+  $('#finished-rows').innerHTML = finalized.map(rowMarkup).join('');
+  const emptyNote = $('#empty-note');
+  if (emptyNote) emptyNote.classList.toggle('visible', !sorted.length);
+  const listEmpty = $('#list-empty');
+  if (listEmpty) {
+    listEmpty.textContent = pending.length ? '' : (visible.length ? 'No tienes apuestas pendientes con este filtro.' : 'Todavía no hay apuestas pendientes.');
+    listEmpty.classList.toggle('visible', !pending.length);
+  }
+  const finishedEmpty = $('#finished-empty');
+  if (finishedEmpty) {
+    finishedEmpty.textContent = finalized.length ? '' : 'Aquí aparecerán las apuestas cuando tengan un resultado registrado.';
+    finishedEmpty.classList.toggle('visible', !finalized.length);
+  }
+  $('#list-summary').textContent = pending.length + ' pendientes · ' + finalized.length + ' finalizadas';
+  $('#finished-count').textContent = String(finalized.length);
+}
+  const sorted = [...bets].sort((a, b) => b.date.localeCompare(a.date) || new Date(b.eventAt) - new Date(a.eventAt));
+  const filtered = $('#filter-type')?.value || 'Todas';
+  const visible = sorted.filter(b => filtered === 'Todas' || b.type === filtered);
   const recentRows = $('#recent-rows');
   if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
   $('#all-rows').innerHTML = visible.map(rowMarkup).join('');
