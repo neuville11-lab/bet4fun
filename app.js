@@ -106,10 +106,9 @@ async function loginWithGoogle() {
   try {
     if (!cloud) {
       if (!window.supabase?.createClient) throw new Error('No se pudo cargar el servicio de cuenta. Recarga la página e inténtalo de nuevo.');
-      cloud = window.supabase.createClient(window.BET4FUN_SUPABASE_URL, window.BET4FUN_SUPABASE_ANON_KEY);
+      cloud = window.supabase.createClient(window.BET4FUN_SUPABASE_URL, window.BET4FUN_SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
     }
-    const callback = new URL(location.origin + location.pathname);
-    callback.searchParams.set('auth_reload', Date.now().toString(36));
+    const callback = new URL(location.pathname, location.origin);
     const { error } = await cloud.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback.toString() } });
     if (error) throw error;
   } catch (error) {
@@ -185,7 +184,7 @@ async function initializeCloud() {
   document.body.classList.add('cloud-configured'); showCloudGate('Conectando con tu cuenta…'); setCloudStatus('Conectando…');
   if (!window.supabase?.createClient) { showCloudGate('No se pudo cargar el servicio de cuenta. Comprueba tu conexión e inténtalo de nuevo.', true); setCloudStatus('Servicio no disponible', true); return; }
   cloud = window.supabase.createClient(window.BET4FUN_SUPABASE_URL, window.BET4FUN_SUPABASE_ANON_KEY, {
-    auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
   });
   // Supabase usually consumes OAuth hash tokens automatically. This fallback
   // persists them explicitly in case the page was restored from browser cache.
@@ -1216,6 +1215,6 @@ uploadZone.addEventListener('keydown', event => { if (event.key === 'Enter' || e
 uploadZone.addEventListener('dragover', event => { event.preventDefault(); uploadZone.classList.add('drag-active'); });
 uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-active'));
 uploadZone.addEventListener('drop', event => { event.preventDefault(); uploadZone.classList.remove('drag-active'); addCaptureFiles(event.dataTransfer.files); });
-initializeCloud();
+initializeCloud().catch(error => { showCloudGate('No se pudo conectar con Google: ' + (error?.message || 'error inesperado'), true); setCloudStatus('Error de conexión', true); });
 
 
