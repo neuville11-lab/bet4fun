@@ -278,3 +278,5 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
   .sb-calc-overview>span{flex-basis:100%}
   .sb-calc-scenarios{grid-template-columns:1fr}
 }
+
+@media(max-width:760px){.finished-bets-panel table{min-width:0}}
