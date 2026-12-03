@@ -14,13 +14,15 @@
           "side": "favor",
           "bookmaker": "Jokerbet",
           "market": "Superior a 2.5 - 180",
-          "odds": 3.33
+          "odds": 3.33,
+          "platformUrl": "https://www.jokerbet.es/"
         },
         {
           "side": "favor",
           "bookmaker": "Winamax",
           "market": "Inferior a 2.5 - 180",
-          "odds": 1.49
+          "odds": 1.49,
+          "platformUrl": "https://www.winamax.es/"
         }
       ]
     }
