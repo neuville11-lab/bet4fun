@@ -533,6 +533,7 @@ function renderRows() {
   $('#list-summary').textContent = visible.length + ' ' + (visible.length === 1 ? 'apuesta registrada' : 'apuestas registradas');
 }
 function renderDays() {
+  if (!$('#day-groups')) return;
   const grouped = new Map();
   [...bets].sort((a, b) => b.date.localeCompare(a.date)).forEach(bet => grouped.set(bet.date, [...(grouped.get(bet.date) || []), bet]));
   const entries = [...grouped.entries()];
@@ -550,6 +551,7 @@ function renderMonthlyProfitChart() {
   host.innerHTML = '<div class="monthly-chart">' + months.map((m,i) => { const v=values[i], height=Math.max(v===0?2:6,Math.round(Math.abs(v)/max*100)); return '<div class="month-column"><b class="month-value ' + (v<0?'negative':'') + '">' + (v===0?'—':money(v)) + '</b><div class="month-track"><i class="month-bar ' + (v<0?'negative':'') + '" style="height:' + height + '%"></i></div><small>' + m.label + '</small></div>'; }).join('') + '</div>';
 }
 function renderNextEvent() {
+  if (!$('#next-event')) return;
   const next = bets.filter(openBet).sort((a, b) => new Date(a.reviewAfter) - new Date(b.reviewAfter))[0];
   if (!next) { $('#next-event').innerHTML = '<div class="empty-next">No hay apuestas pendientes de revisión.</div>'; return; }
   const due = needsReview(next);
