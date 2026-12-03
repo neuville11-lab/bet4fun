@@ -129,3 +129,24 @@ body.cloud-locked .page.active-page{filter:blur(6px);opacity:.56;pointer-events:
 /* Costes surebet y modalidad de apuesta */
 .cost-panel{margin-top:22px}.cost-form{display:grid;grid-template-columns:1fr 1.5fr .8fr auto;gap:10px;align-items:end;padding:14px 0}.cost-form label{display:grid;gap:6px;color:#4a564d;font:600 11px 'DM Sans'}.cost-form input{width:100%;padding:10px;border:1px solid #d9d5c8;background:#fffefb;color:#26343a;font:13px 'DM Mono';outline:none}.cost-form input:focus{border-color:#b8a323;box-shadow:0 0 0 2px #e9df9d66}.cost-status{margin:0 0 8px;color:#69736b;font-size:11px}.cost-list{display:grid}.cost-row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid #e6e3d9}.cost-row div{display:grid;gap:3px}.cost-row b{font-size:12px}.cost-row small{color:#798078;font:10px 'DM Mono'}.cost-row strong{color:#a64437;font:600 13px 'DM Mono'}.cost-delete{border:1px solid #ded9cc;background:#fffefb;padding:6px 9px;color:#68736b;font:11px 'DM Sans';cursor:pointer}.cost-delete:hover{border-color:#cf7d6e;color:#a33e32}.cost-empty{margin-top:8px}.bet-modal [name="betKind"]{width:100%;padding:10px;border:1px solid #d9d5c8;background:#fffefb;color:#26343a;font:13px 'DM Sans'}
 @media(max-width:760px){.cost-form{grid-template-columns:1fr 1fr}.cost-form button{grid-column:1/-1}.cost-row{grid-template-columns:1fr auto}.cost-delete{grid-column:2}.cost-row strong{grid-column:2;grid-row:1}}
+
+
+/* Apuesta Segura: cuotas como tarjetas y enlaces directos a las casas */
+.sb-offers-cell{min-width:330px;padding:8px!important;background:#f8f8f3}
+.sb-offer{display:block;margin:5px 0;padding:9px 10px;border:1px solid #e3e5dc;border-left:3px solid #89a43d;border-radius:9px;background:linear-gradient(110deg,#fff 0%,#fbfcf7 100%);box-shadow:0 3px 10px rgba(20,35,28,.045)}
+.sb-offer:last-child{border-bottom:1px solid #e3e5dc}
+.sb-offer-top{display:grid;grid-template-columns:92px minmax(100px,1fr) auto;align-items:center;gap:8px}
+.sb-bookmaker-link{display:inline-flex;align-items:center;gap:6px;max-width:max-content;color:#263944;font:800 10px 'DM Sans';text-decoration:none}
+a.sb-bookmaker-link{border-bottom:1px solid #d5dcc5}
+a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
+.sb-bookmaker-link span{color:#728b38;font-size:12px}
+.sb-market{display:block;margin:6px 0 0 101px;color:#727d79;font:9px/1.35 'DM Mono';white-space:normal}
+.sb-odds{min-width:60px;padding:6px 8px;border-radius:7px;background:#1d2c31;color:#f5dc57;font:800 12px 'DM Mono';text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.sb-side{border-radius:999px}
+.sb-sport{display:flex;align-items:center;gap:6px}
+.sb-sport-icon{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#f0f2e7;font-size:14px}
+.sb-event{line-height:1.25}
+.sb-date-label{display:inline-block;padding:6px 8px;border-radius:7px;background:#edf0e3;color:#4e6035;font-weight:700}
+.sb-profit{padding:8px 10px;border-radius:8px;background:linear-gradient(135deg,#f8e66c,#e8ca38);box-shadow:0 4px 12px rgba(208,179,42,.2);font-size:12px}
+.sb-profit span{color:#638239;font-size:15px}
+@media(max-width:760px){.sb-offers-cell{min-width:300px}.sb-offer-top{grid-template-columns:88px minmax(90px,1fr) auto}.sb-market{margin-left:96px}}
