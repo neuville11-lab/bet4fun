@@ -211,3 +211,70 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
 .finished-bets-panel table{min-width:960px}
 .finished-bets-panel .empty-note{margin:0 10px 12px}
 @media(max-width:760px){.finished-bets-panel>summary{padding:12px;font-size:17px}.finished-bets-panel .table-wrap{padding:0 7px 8px}}
+
+
+/* Calculadora por oportunidad de Apuesta Segura */
+.surebet-table-panel .sb-calculator-row>td{padding:0 10px 14px!important;border:0;background:#f8f6ec}
+.sb-calculator{border:1px solid #d5d1c4;border-left:4px solid #d4bb35;background:#fffdf6;box-shadow:0 4px 13px rgba(23,33,42,.06)}
+.sb-calculator>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 15px;cursor:pointer;list-style:none;color:#26343a}
+.sb-calculator>summary::-webkit-details-marker{display:none}
+.sb-calc-title{font:800 16px 'Barlow Condensed';text-transform:uppercase;letter-spacing:.35px}
+.sb-calc-summary-profit{color:#768078;font:9px 'DM Mono'}
+.sb-calc-summary-profit i{margin-left:7px;color:#a32d28;font-style:normal;font-size:15px}
+.sb-calculator[open]>summary{border-bottom:1px solid #e6e2d6}
+.sb-calculator-body{padding:14px}
+.sb-calc-total{display:grid;grid-template-columns:155px minmax(160px,1fr);align-items:end;gap:18px;padding:0 0 14px;border-bottom:1px dashed #d9d5c9}
+.sb-calc-total label,.sb-calc-leg label{display:grid;gap:5px;color:#788078;font:700 8px 'DM Mono';letter-spacing:.35px;text-transform:uppercase}
+.sb-calc-total label input,.sb-calc-leg input{width:100%;min-width:0;padding:8px 9px;border:1px solid #c9c7bc;border-radius:4px;background:white;color:#17212a;font:700 13px 'DM Mono'}
+.sb-calc-total label input:focus,.sb-calc-leg input:focus{outline:2px solid #d6bd39;outline-offset:1px}
+.sb-calc-range{width:100%;accent-color:#a32d28;cursor:pointer}
+.sb-calc-error{min-height:0;margin:0;color:#a32d28;font:9px 'DM Mono'}
+.sb-calc-error:empty{display:none}
+.sb-calc-error:not(:empty){padding:7px 0}
+.sb-calc-leg-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px 0}
+.sb-calc-leg{display:grid;grid-template-columns:minmax(100px,1fr) 78px 92px;align-items:center;gap:9px;padding:10px;border:1px solid #e0ddd2;background:#fff;border-radius:5px}
+.sb-calc-leg-name{min-width:0}
+.sb-calc-leg-name>b{display:block;color:#27373d;font:800 11px 'DM Sans'}
+.sb-calc-leg-name>small{display:block;margin-top:4px;color:#7a817d;font:8px/1.35 'DM Mono';white-space:normal}
+.sb-calc-leg label input{padding:7px;font-size:11px}
+.sb-calc-overview{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#1d2c31;color:#f6f1dc}
+.sb-calc-overview>span{margin-right:auto;color:#d9d9c9;font:700 9px 'DM Mono';text-transform:uppercase}
+.sb-calc-overview>b{color:#fff;font:700 10px 'DM Mono'}
+.sb-calc-overview>strong{color:#d8f16d;font:800 18px 'DM Mono'}
+.sb-calc-overview>strong.negative{color:#ff8b79}
+.sb-calc-overview>small{color:#c3c6b8;font:8px 'DM Mono'}
+.sb-calc-scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px}
+.sb-calc-outcome{display:grid;grid-template-columns:1fr auto;gap:4px 9px;padding:10px;border:1px solid #e0ddd2;background:white}
+.sb-calc-outcome>b:first-child,.sb-calc-outcome>span{grid-column:1/-1}
+.sb-calc-outcome>b:first-child{color:#a32d28;font:700 8px 'DM Mono';text-transform:uppercase}
+.sb-calc-outcome>span{min-height:24px;color:#26343a;font:700 10px 'DM Sans'}
+.sb-calc-outcome>small{color:#848b83;font:8px 'DM Mono'}
+.sb-calc-outcome>strong,.sb-calc-outcome>.sb-calc-net{color:#344a3c;font:700 10px 'DM Mono';text-align:right}
+.sb-calc-outcome>.sb-calc-net{color:#528337}
+.sb-calc-outcome>.sb-calc-net.negative{color:#a32d28}
+.sb-calc-disclaimer{margin:10px 0 0;color:#858b83;font:8px/1.5 'DM Mono'}
+.sb-calc-warning{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid #e4d8b8;border-left:4px solid #c29234;background:#fcf7e9;color:#695a35}
+.sb-calc-warning>b{font:800 12px 'Barlow Condensed';text-transform:uppercase}
+.sb-calc-warning>span{font:9px/1.5 'DM Mono'}
+@media(max-width:760px){
+  .surebet-table-panel .table-wrap{overflow:visible}
+  .surebet-table,.surebet-table tbody{display:block;width:100%;min-width:0}
+  .surebet-table thead{display:none}
+  .surebet-table tbody>tr:not(.sb-calculator-row){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;border:1px solid #d8d4c8;border-radius:7px;background:#fff;overflow:hidden}
+  .surebet-table tbody>tr:not(.sb-calculator-row)>td{display:block;min-width:0;padding:10px;border:0;border-bottom:1px solid #ece9df}
+  .surebet-table tbody>tr:not(.sb-calculator-row)>td:first-child{grid-column:1/-1}
+  .surebet-table tbody>tr:not(.sb-calculator-row)>td:nth-child(2){grid-column:1}
+  .surebet-table tbody>tr:not(.sb-calculator-row)>td:nth-child(3){grid-column:2;grid-row:2;text-align:right}
+  .surebet-table tbody>tr:not(.sb-calculator-row)>td:nth-child(4){grid-column:1/-1;min-width:0}
+  .surebet-table tbody>tr:not(.sb-calculator-row)>td:nth-child(5){grid-column:1/-1;justify-self:end;border-bottom:0}
+  .surebet-table tbody>tr.sb-calculator-row{display:block}
+  .surebet-table tbody>tr.sb-calculator-row>td{display:block;width:100%;min-width:0;padding:0 0 12px!important}
+  .sb-calculator>summary{align-items:flex-start;flex-direction:column;gap:4px;padding:11px}
+  .sb-calculator-body{padding:10px}
+  .sb-calc-total{grid-template-columns:1fr;gap:8px}
+  .sb-calc-leg-list{grid-template-columns:1fr}
+  .sb-calc-leg{grid-template-columns:minmax(0,1fr) 74px 84px;gap:6px;padding:8px}
+  .sb-calc-overview{gap:7px;padding:9px}
+  .sb-calc-overview>span{flex-basis:100%}
+  .sb-calc-scenarios{grid-template-columns:1fr}
+}
