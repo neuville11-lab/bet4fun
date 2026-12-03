@@ -16,7 +16,7 @@
         if (url.protocol === 'https:') return url.href;
       } catch {}
     }
-    const key = text(bookmaker).toLowerCase().replace(/\\s*\\(es\\)$/i, '').replace(/[^a-z]/g, '');
+    const key = text(bookmaker).toLowerCase().split('(')[0].replace(/[^a-z]/g, '');
     return BOOKMAKER_URLS[key] || '';
   };
   const text = value => String(value ?? '').trim();
