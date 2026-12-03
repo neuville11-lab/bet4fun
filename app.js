@@ -266,7 +266,7 @@ function bindBetActions() {
     bet.promoStatus = bet.promoStatus === 'received' ? 'pending' : 'received'; save();
   }));
   $$('[data-open-capture]').forEach(button => button.addEventListener('click', () => openLinkedCapture(button.dataset.openCapture)));
-  $('[data-open-cloud-capture]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudCapture)));
+  $$('[data-open-cloud-capture]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudCapture)));
   $$('[data-edit-note]').forEach(button => button.addEventListener('click', () => editBetNote(button.dataset.editNote)));
   $$('[data-delete-bet]').forEach(button => button.addEventListener('click', async () => {
     const id = button.dataset.deleteBet;
