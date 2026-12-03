@@ -33,10 +33,10 @@ const eventFinished = bet => Date.now() >= estimatedEventEnd(bet);
 const needsReview = bet => openBet(bet) && eventFinished(bet);
 const totalStake = bet => bet.legs.reduce((sum, leg) => sum + Number(leg.stake || 0), 0);
 const potential = bet => Math.min(...bet.legs.map(leg => Number(leg.profit || 0)));
-const legsMarkup = bet => bet.legs.map(leg => {
+const legsMarkup = bet => bet.legs.map((leg, index) => {
   const code = leg.bookmaker.toLowerCase() === 'pokerstars' ? 'ps' : leg.bookmaker.toLowerCase() === 'winamax' ? 'wx' : 'bk';
   const mark = code === 'ps' ? 'PS' : code === 'wx' ? 'W' : escapeHtml(leg.bookmaker.slice(0, 2).toUpperCase());
-  return `<div class="leg-line"><span class="book-logo ${code}">${mark}</span><div class="leg-copy"><b>${escapeHtml(leg.bookmaker)} <small>(${escapeHtml(leg.region || 'ES')})</small></b><span>${escapeHtml(leg.selection)}</span></div><span class="leg-odds">${Number(leg.odds).toFixed(3)}</span><span class="leg-stake">${money(leg.stake)}</span><span class="leg-profit">+${money(leg.profit)}</span></div>`;
+  return `<div class="leg-line"><span class="book-logo ${code}">${mark}</span><div class="leg-copy"><b>${escapeHtml(leg.bookmaker)} <small>(${escapeHtml(leg.region || 'ES')})</small></b><span>${escapeHtml(leg.selection)}</span></div><span class="leg-odds-wrap"><span class="leg-odds">${Number(leg.odds).toFixed(3)}</span><button type="button" class="odds-edit-button" data-edit-odds="${escapeHtml(bet.id)}" data-leg-index="${index}" aria-label="Cambiar cuota de ${escapeHtml(leg.bookmaker)}" title="Cambiar cuota">✎</button></span><span class="leg-stake">${money(leg.stake)}</span><span class="leg-profit">+${money(leg.profit)}</span></div>`;
 }).join('');
 const dayLabel = key => new Date(`${key}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDate = value => new Date(value).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -266,7 +266,18 @@ function bindBetActions() {
     bet.promoStatus = bet.promoStatus === 'received' ? 'pending' : 'received'; save();
   }));
   $$('[data-open-capture]').forEach(button => button.addEventListener('click', () => openLinkedCapture(button.dataset.openCapture)));
-  $$('[data-open-cloud-capture]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudCapture)));
+  $('[data-open-cloud-capture]').forEach(button => button.addEventListener('click', () => openCloudCapture(button.dataset.openCloudCapture)));
+MethodInvocationException: 
+Line |
+  16 |  … -edit-odds]')"); $b=$c.IndexOf("  $('[data-edit-note]')",$a); [Conso …
+     |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "IndexOf" with "2" argument(s): "Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'startIndex')"
+MethodInvocationException: 
+Line |
+  16 |  … $('[data-edit-note]')",$a); [Console]::Write($c.Substring($a,$b-$a))
+     |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "Substring" with "2" argument(s): "startIndex ('-1') must be a non-negative value. (Parameter 'startIndex')
+Actual value was -1."
   $$('[data-edit-note]').forEach(button => button.addEventListener('click', () => editBetNote(button.dataset.editNote)));
   $$('[data-delete-bet]').forEach(button => button.addEventListener('click', async () => {
     const id = button.dataset.deleteBet;
@@ -300,6 +311,61 @@ function bindBetActions() {
   }));
 }
 
+
+function estimatedLegProfit(bet, legIndex, odds) {
+  const leg = bet.legs[legIndex];
+  if (!openBet(bet) || bet.type === 'Freebet' || /\b(contra|lay)\b/i.test(leg.selection || '')) return null;
+  return Number((Number(leg.stake) * odds - totalStake(bet)).toFixed(2));
+}
+function editBetOdds(id, legIndex) {
+  const bet = bets.find(item => String(item.id) === String(id));
+  const leg = bet?.legs?.[legIndex];
+  if (!bet || !leg) return;
+  const canEditProfit = openBet(bet);
+  const backdrop = document.createElement('div'); backdrop.className = 'analysis-backdrop';
+  backdrop.innerHTML = `<section class="analysis-modal odds-modal" role="dialog" aria-modal="true" aria-labelledby="odds-title"><div class="modal-head"><div><div class="eyebrow">APUESTA REGISTRADA</div><h2 id="odds-title">Cambiar cuota</h2></div><button type="button" class="close-button" data-close-odds aria-label="Cerrar">×</button></div><p class="analysis-help"><b>${escapeHtml(bet.event)}</b><br>${escapeHtml(leg.bookmaker)} · ${escapeHtml(leg.selection)}</p><form class="odds-form"><label for="odds-value">Cuota<input id="odds-value" name="odds" type="number" min="1" step="0.001" value="${Number(leg.odds)}" required></label>${canEditProfit ? `<label for="odds-profit">Beneficio potencial de esta apuesta (€)<input id="odds-profit" name="profit" type="number" step="0.01" value="${Number(leg.profit)}" required></label>` : '<p class="form-hint">La apuesta ya está liquidada; solo se modificará la cuota guardada.</p>'}<p class="form-hint" data-odds-hint></p><div class="form-actions"><button type="button" class="secondary-button" data-close-odds>Cancelar</button><button type="submit" class="primary-button">Guardar cambios</button></div></form></section>`;
+  document.body.append(backdrop);
+  const close = () => backdrop.remove();
+  backdrop.querySelectorAll('[data-close-odds]').forEach(button => button.addEventListener('click', close));
+  backdrop.addEventListener('click', event => { if (event.target === backdrop) close(); });
+  const oddsInput = backdrop.querySelector('[name="odds"]');
+  const profitInput = backdrop.querySelector('[name="profit"]');
+  const hint = backdrop.querySelector('[data-odds-hint]');
+  const updateProfitPreview = () => {
+    if (!profitInput) return;
+    const nextOdds = Number(oddsInput.value);
+    const predicted = Number.isFinite(nextOdds) ? estimatedLegProfit(bet, legIndex, nextOdds) : null;
+    if (predicted === null) {
+      hint.textContent = 'Este mercado es una freebet o una apuesta contra. Revisa y ajusta el beneficio potencial manualmente si cambia.';
+    } else {
+      profitInput.value = predicted.toFixed(2);
+      hint.textContent = 'El beneficio se recalcula usando el importe de ambas apuestas. Puedes corregirlo manualmente si es necesario.';
+    }
+  };
+  oddsInput.addEventListener('input', updateProfitPreview);
+  updateProfitPreview();
+  backdrop.querySelector('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const nextOdds = Number(oddsInput.value);
+    const nextProfit = profitInput ? Number(profitInput.value) : Number(leg.profit);
+    if (!Number.isFinite(nextOdds) || nextOdds < 1 || (profitInput && !Number.isFinite(nextProfit))) { oddsInput.focus(); return; }
+    const previousOdds = leg.odds, previousProfit = leg.profit;
+    leg.odds = nextOdds;
+    if (profitInput) leg.profit = nextProfit;
+    const submit = backdrop.querySelector('[type="submit"]'); submit.disabled = true; submit.textContent = 'Guardando…';
+    try {
+      await save();
+      close();
+      const toast = $('#toast'); toast.textContent = cloudUser ? 'Cuota sincronizada con tu cuenta' : 'Cuota actualizada'; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 2800);
+    } catch (error) {
+      leg.odds = previousOdds; leg.profit = previousProfit;
+      localStorage.setItem(cloudUser ? `${STORAGE_KEY}:${cloudUser.id}` : STORAGE_KEY, JSON.stringify(bets)); updateDashboard();
+      submit.disabled = false; submit.textContent = 'Guardar cambios';
+      hint.textContent = `No se pudo sincronizar el cambio: ${error.message}`;
+    }
+  });
+  oddsInput.focus(); oddsInput.select();
+}
 
 function editBetNote(id) {
   const bet = bets.find(item => item.id === id); if (!bet) return;
