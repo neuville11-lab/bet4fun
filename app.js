@@ -550,17 +550,7 @@ function renderRows() {
   $('#list-summary').textContent = pending.length + ' pendientes · ' + finalized.length + ' finalizadas';
   $('#finished-count').textContent = String(finalized.length);
 }
-  const sorted = [...bets].sort((a, b) => b.date.localeCompare(a.date) || new Date(b.eventAt) - new Date(a.eventAt));
-  const filtered = $('#filter-type')?.value || 'Todas';
-  const visible = sorted.filter(b => filtered === 'Todas' || b.type === filtered);
-  const recentRows = $('#recent-rows');
-  if (recentRows) recentRows.innerHTML = sorted.slice(0, 5).map(rowMarkup).join('');
-  $('#all-rows').innerHTML = visible.map(rowMarkup).join('');
-  const emptyNote = $('#empty-note');
-  if (emptyNote) emptyNote.classList.toggle('visible', !sorted.length);
-  $('#list-empty').classList.toggle('visible', !visible.length);
-  $('#list-summary').textContent = visible.length + ' ' + (visible.length === 1 ? 'apuesta registrada' : 'apuestas registradas');
-}
+
 function renderDays() {
   if (!$('#day-groups')) return;
   const grouped = new Map();
