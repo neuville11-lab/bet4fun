@@ -150,3 +150,51 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
 .sb-profit{padding:8px 10px;border-radius:8px;background:linear-gradient(135deg,#f8e66c,#e8ca38);box-shadow:0 4px 12px rgba(208,179,42,.2);font-size:12px}
 .sb-profit span{color:#638239;font-size:15px}
 @media(max-width:760px){.sb-offers-cell{min-width:300px}.sb-offer-top{grid-template-columns:88px minmax(90px,1fr) auto}.sb-market{margin-left:96px}}
+
+
+/* Registro de apuestas en fichas legibles */
+.full-list .table-wrap{overflow-x:auto}
+.full-list table{min-width:960px;border-collapse:separate;border-spacing:0 9px}
+.full-list thead th{background:#e8e5d9;color:#737b75;border:0;padding:11px 12px}
+.full-list tbody tr.bet-row{background:#fffdf6;box-shadow:0 3px 12px rgba(23,33,42,.07)}
+.full-list tbody tr.bet-row td{padding:13px 12px;vertical-align:middle;border-top:1px solid #e4e0d4;border-bottom:1px solid #e4e0d4}
+.full-list tbody tr.bet-row td:first-child{border-left:4px solid #d6bd39;border-radius:4px 0 0 4px}
+.full-list tbody tr.bet-row td:last-child{border-right:1px solid #e4e0d4;border-radius:0 4px 4px 0}
+.full-list tbody tr.bet-row.due-row{background:#fff5e8}
+.full-list tbody tr.bet-row.due-row td:first-child{border-left-color:#b52b28}
+.full-list .bet-title{font-size:18px;line-height:1.05}
+.full-list .bet-sub{margin-top:5px}
+.full-list .legs-cell{min-width:330px}
+.full-list .type-chip,.full-list .status-chip{display:inline-flex;align-items:center;min-height:25px;padding:6px 9px}
+.full-list .amount,.full-list .profit-positive{font:700 14px 'DM Mono';white-space:nowrap}
+.full-list .profit-positive{color:#4d7b31}
+.full-list .status-chip.needs-review{background:#f1d22e;color:#17212a;box-shadow:0 0 0 2px #f1d22e40}
+.full-list .review-actions button{transition:background .15s,transform .15s}
+.full-list .review-actions button:not(:disabled):hover{transform:translateY(-1px)}
+.full-list td[data-label]::before{display:none}
+@media(max-width:760px){
+  .full-list .table-wrap{overflow:visible}
+  .full-list table,.full-list tbody{display:block;width:100%;min-width:0}
+  .full-list thead{display:none}
+  .full-list tbody{display:grid;gap:12px}
+  .full-list tbody tr.bet-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"event event event" "type amount profit" "legs legs legs" "status status status";min-width:0;border:1px solid #d7d3c7;border-radius:5px;overflow:hidden}
+  .full-list tbody tr.bet-row td{display:block;min-width:0;padding:11px 10px;border:0;border-bottom:1px solid #e8e4d9;border-radius:0}
+  .full-list tbody tr.bet-row td:first-child{grid-area:event;border-left:4px solid #d6bd39;padding:13px 12px}
+  .full-list tbody tr.bet-row td:nth-child(2){grid-area:type}
+  .full-list tbody tr.bet-row td:nth-child(3){grid-area:legs;border-top:1px dashed #d8d4c8;padding-top:12px}
+  .full-list tbody tr.bet-row td:nth-child(4){grid-area:amount}
+  .full-list tbody tr.bet-row td:nth-child(5){grid-area:profit}
+  .full-list tbody tr.bet-row td:nth-child(6){grid-area:status;border-bottom:0}
+  .full-list td[data-label]::before{display:block;margin-bottom:6px;color:#8a8b7e;font:700 8px 'DM Mono';letter-spacing:.5px;text-transform:uppercase;content:attr(data-label)}
+  .full-list .bet-title{font-size:19px}
+  .full-list .bet-row-tools{gap:6px}
+  .full-list .bet-row-tools button{font-size:9px}
+  .full-list .legs-cell{min-width:0}
+  .full-list .leg-line{grid-template-columns:24px minmax(0,1fr) 39px 48px 52px;gap:4px}
+  .full-list .leg-copy b{font-size:9px}
+  .full-list .leg-copy>span{font-size:8px}
+  .full-list .amount,.full-list .profit-positive{font-size:11px}
+  .full-list .review-actions{align-items:flex-start}
+  .full-list .review-actions button{font-size:8px}
+  .full-list .analysis-locked-hint{width:100%}
+}
