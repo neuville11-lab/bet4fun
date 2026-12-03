@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "opportunities": []
+  "opportunities": [
+    {
+      "id": "jim-mcewan-richie-howson-2026-12-04",
+      "event": "Jim McEwan – Richie Howson",
+      "sport": "Dardos",
+      "competition": "Internacional · MODUS Darts Online Live League",
+      "startsAt": "2026-12-04T14:30:00+01:00",
+      "expiresAt": "2026-12-04T14:30:00+01:00",
+      "profitPct": 2.97,
+      "offers": [
+        {
+          "side": "favor",
+          "bookmaker": "Jokerbet",
+          "market": "Superior a 2.5 - 180",
+          "odds": 3.33
+        },
+        {
+          "side": "favor",
+          "bookmaker": "Winamax",
+          "market": "Inferior a 2.5 - 180",
+          "odds": 1.49
+        }
+      ]
+    }
+  ]
 }
