@@ -562,7 +562,7 @@ function renderCosts() {
   $('#cost-empty').classList.toggle('visible', !sorted.length);
 }
 function normalizeSport(value) {
-  const sport = String(value || '').toLocaleLowerCase('es-ES').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  const sport = String(value || '').toLocaleLowerCase('es-ES').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (/futbol americano|american football|nfl|cfl/.test(sport)) return 'Fútbol americano';
   if (/futbol|soccer|football|laliga|premier league|mls/.test(sport)) return 'Fútbol';
   if (/baloncesto|basket|nba|wnba|euroleague/.test(sport)) return 'Baloncesto';
@@ -703,7 +703,6 @@ function openModal(prefill = {}, kind = 'Surebet') {
   if (!hint) { hint = document.createElement('div'); hint.id = 'capture-link-hint'; hint.className = 'form-hint capture-linked-hint'; form.prepend(hint); }
   hint.hidden = !pendingCaptureId;
   hint.textContent = pendingCaptureId ? `La captura «${pendingCaptureName}» quedará adjunta. Revisa los datos reconocidos antes de guardar.` : '';
-  applyBetFormKind(form, kind);
   const cloudCaptureChoice = form.querySelector('.cloud-upload-choice');
   cloudCaptureChoice.hidden = !pendingCaptureId;
   form.elements.uploadCaptureCloud.disabled = !(pendingCaptureId && cloudUser);
