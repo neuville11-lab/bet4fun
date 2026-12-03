@@ -4,6 +4,7 @@
   const DISPLAY_LIMIT = 10;
   const calculatorStates = new Map();
   const calculatorExpanded = new Map();
+  let currentOpportunities = [];
   const DATA_URL = 'surebet-data.json';
   const $ = id => document.getElementById(id);
   const BOOKMAKER_URLS = Object.freeze({
@@ -135,7 +136,7 @@
       const result = initialResults[outcomeIndex];
       return '<article class="sb-calc-outcome"><b>Si se cumple</b><span>' + escapeHtml(offer.market) + '</span><small>Retorno bruto</small><strong data-calc-gross="' + outcomeIndex + '">' + formatMoney(result.gross) + '</strong><small>Beneficio neto</small><b class="sb-calc-net" data-calc-net="' + outcomeIndex + '">' + signedMoney(result.net) + '</b></article>';
     }).join('');
-    return '<tr class="sb-calculator-row"><td colspan="5"><details class="sb-calculator" data-calc-details="' + escapeHtml(item.id) + '"' + (isOpen ? ' open' : '') + '><summary><span class="sb-calc-title">🧮 Calculadora interactiva</span><span class="sb-calc-summary-profit">Reparte tu inversión y compara resultados <i>⌄</i></span></summary><div class="sb-calculator-body"><div class="sb-calc-total"><label>Inversión total <input type="text" inputmode="decimal" autocomplete="off" data-calc-id="' + escapeHtml(item.id) + '" data-calc-total value="' + formatInput(state.total, 2) + '"></label><input class="sb-calc-range" type="range" min="1" max="' + Math.max(1000, Math.ceil(state.total / 1000) * 1000) + '" step="1" data-calc-id="' + escapeHtml(item.id) + '" data-calc-range value="' + state.total + '" aria-label="Cambiar inversión total"></div><div class="sb-calc-leg-list">' + legControls + '</div><div class="sb-calc-overview"><span data-calc-caption>' + (state.mode === 'equal' ? 'Reparto equilibrado estimado' : 'Resultado con tus importes') + '</span><b data-calc-summary-total>' + formatMoney(total) + ' invertidos</b><strong data-calc-summary-net>' + signedMoney(minimumNet) + '</strong><small>mínimo estimado · <span data-calc-summary-roi>' + roi.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%</span></small></div><div class="sb-calc-scenarios">' + outcomes + '</div><p class="sb-calc-disclaimer">Estimación suponiendo selecciones opuestas y liquidación equivalente. Las cuotas pueden cambiar; comprueba el importe y las reglas de cada casa antes de apostar.</p></div></details></td></tr>';
+    return '<tr class="sb-calculator-row"><td colspan="5"><details class="sb-calculator" data-calc-details="' + escapeHtml(item.id) + '"' + (isOpen ? ' open' : '') + '><summary><span class="sb-calc-title">🧮 Calculadora interactiva</span><span class="sb-calc-summary-profit">Reparte tu inversión y compara resultados <i>⌄</i></span></summary><div class="sb-calculator-body"><div class="sb-calc-total"><label>Inversión total <input type="text" inputmode="decimal" autocomplete="off" data-calc-id="' + escapeHtml(item.id) + '" data-calc-total value="' + formatInput(state.total, 2) + '"></label><input class="sb-calc-range" type="range" min="1" max="' + Math.max(1000, Math.ceil(state.total / 1000) * 1000) + '" step="1" data-calc-id="' + escapeHtml(item.id) + '" data-calc-range value="' + state.total + '" aria-label="Cambiar inversión total"></div><p class="sb-calc-error" data-calc-error role="status"></p><div class="sb-calc-leg-list">' + legControls + '</div><div class="sb-calc-overview"><span data-calc-caption>' + (state.mode === 'equal' ? 'Reparto equilibrado estimado' : 'Resultado con tus importes') + '</span><b data-calc-summary-total>' + formatMoney(total) + ' invertidos</b><strong data-calc-summary-net>' + signedMoney(minimumNet) + '</strong><small>mínimo estimado · <span data-calc-summary-roi>' + roi.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%</span></small></div><div class="sb-calc-scenarios">' + outcomes + '</div><p class="sb-calc-disclaimer">Estimación suponiendo selecciones opuestas y liquidación equivalente. Las cuotas pueden cambiar; comprueba el importe y las reglas de cada casa antes de apostar.</p></div></details></td></tr>';
   }
 
   function renderRows(opportunities) {
@@ -201,7 +202,7 @@
       const isStake = input.hasAttribute('data-calc-stake');
       if (!isTotal && !isOdds && !isStake) return;
       const itemId = input.dataset.calcId;
-      const item = (window.BET4FUNSurebet?.current || []).find(opportunity => opportunity.id === itemId);
+      const item = currentOpportunities.find(opportunity => opportunity.id === itemId);
       const root = input.closest('.sb-calculator');
       if (!item || !root) return;
       const state = calculatorState(item);
@@ -236,13 +237,12 @@
     if (!rows || !empty || !status || !updated || !count) return;
     bindCalculator(rows);
     let lastFeed = [];
-    window.BET4FUNSurebet.current = [];
     async function refresh() {
       try {
         const response = await fetch(DATA_URL + '?v=' + Date.now(), { cache: 'no-store' });
         if (!response.ok) throw new Error('No se pudo consultar la lista pública (' + response.status + ').');
         lastFeed = parseFeed(await response.json());
-        window.BET4FUNSurebet.current = lastFeed;
+        currentOpportunities = lastFeed;
         const now = Date.now();
         const active = lastFeed.filter(item => Date.parse(item.expiresAt) > now).slice(0, DISPLAY_LIMIT);
         rows.innerHTML = renderRows(active);
@@ -260,6 +260,6 @@
     window.setInterval(refresh, 60_000);
   }
 
-  window.BET4FUNSurebet = Object.freeze({ parseFeed });
+  window.BET4FUNSurebet = Object.freeze({ parseFeed, get current() { return currentOpportunities; } });
   init();
 })();
