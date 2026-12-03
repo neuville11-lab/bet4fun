@@ -8,6 +8,9 @@ const LEGACY_SAMPLE_ID = 'bet4fun-lakers-jazz-2026-11-18';
 const savedBets = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } })();
 const legacyLocalBets = Array.isArray(savedBets) ? savedBets.filter(bet => bet.id !== LEGACY_SAMPLE_ID) : [];
 let bets = legacyLocalBets;
+const EXPENSES_KEY = 'bet4fun-access-costs';
+let expenses = (() => { try { return JSON.parse(localStorage.getItem(EXPENSES_KEY) || '[]'); } catch { return []; } })();
+const expenseSumForMonth = month => expenses.filter(item => String(item.date || '').slice(0, 7) === month).reduce((sum, item) => sum + Number(item.amount || 0), 0);
 let profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null') || { displayName: 'Mi cuenta', email: '', initials: '' };
 bets = bets.map(bet => ({ ...bet, placed: bet.placed ?? true, promoEligible: bet.promoEligible ?? false, promoStatus: bet.promoStatus || (bet.promoEligible ? 'pending' : 'none'), legs: bet.legs.map(leg => ({ ...leg, humanError: leg.humanError ?? false, errorImpact: Number(leg.errorImpact || 0) })) }));
 localStorage.setItem(STORAGE_KEY, JSON.stringify(bets));
@@ -149,13 +152,15 @@ async function acceptCloudSession(session) {
   const user = session?.user;
   if (!user) {
     setAdminAccess(null);
-    cloudUser = null; cloudLoaded = false; bets = [];
+    cloudUser = null; cloudLoaded = false; bets = []; expenses = [];
     updateDashboard(); showCloudGate('Inicia sesión con Google para cargar tus apuestas privadas.'); setCloudStatus('Sesión cerrada');
     return;
   }
   setAdminAccess(user);
   if (cloudUser?.id === user.id && cloudLoaded) return;
   cloudUser = user; cloudLoaded = false;
+  const expenseCache = localStorage.getItem(`${EXPENSES_KEY}:${user.id}`);
+  try { expenses = Array.isArray(user.user_metadata?.bet4fun_access_costs) ? user.user_metadata.bet4fun_access_costs : JSON.parse(expenseCache || '[]'); } catch { expenses = []; }
   setCloudStatus('Cargando apuestas…'); showCloudGate('Cargando tus apuestas guardadas…');
   const { data, error } = await cloud.from('bets').select('id,payload').order('created_at', { ascending: true });
   if (error) {
@@ -546,9 +551,33 @@ function renderMonthlyProfitChart() {
   const host = $('#monthly-profit-chart'); if (!host) return;
   const today = todayKey(), year = Number(today.slice(0, 4));
   const months = Array.from({length: 12}, (_, i) => ({key: year + '-' + String(i + 1).padStart(2, '0'), label: new Intl.DateTimeFormat('es-ES', {month:'short'}).format(new Date(year, i, 1))}));
-  const values = months.map(m => bets.filter(b => String(b.date || '').slice(0,7) === m.key && ['won','lost','void'].includes(b.result)).reduce((sum,b) => sum + Number(b.actualProfit || 0),0));
+  const values = months.map(m => bets.filter(b => String(b.date || '').slice(0,7) === m.key && ['won','lost','void'].includes(b.result)).reduce((sum,b) => sum + Number(b.actualProfit || 0),0) - expenseSumForMonth(m.key));
   const max = Math.max(1, ...values.map(Math.abs));
   host.innerHTML = '<div class="monthly-chart">' + months.map((m,i) => { const v=values[i], height=Math.max(v===0?2:6,Math.round(Math.abs(v)/max*100)); return '<div class="month-column"><b class="month-value ' + (v<0?'negative':'') + '">' + (v===0?'—':money(v)) + '</b><div class="month-track"><i class="month-bar ' + (v<0?'negative':'') + '" style="height:' + height + '%"></i></div><small>' + m.label + '</small></div>'; }).join('') + '</div>';
+}
+function renderCosts() {
+  const host = $('#cost-list'); if (!host) return;
+  const sorted = [...expenses].sort((a,b) => String(b.date).localeCompare(String(a.date)));
+  host.innerHTML = sorted.map(item => `<div class="cost-row"><div><b>${escapeHtml(item.concept)}</b><small>${escapeHtml(item.date)}</small></div><strong>−${money(item.amount)}</strong><button type="button" class="cost-delete" data-delete-expense="${escapeHtml(item.id)}" aria-label="Eliminar gasto">Eliminar</button></div>`).join('');
+  $('#cost-empty').classList.toggle('visible', !sorted.length);
+}
+function normalizeSport(value) {
+  const sport = String(value || '').toLocaleLowerCase('es-ES').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+  if (/futbol americano|american football|nfl|cfl/.test(sport)) return 'Fútbol americano';
+  if (/futbol|soccer|football|laliga|premier league|mls/.test(sport)) return 'Fútbol';
+  if (/baloncesto|basket|nba|wnba|euroleague/.test(sport)) return 'Baloncesto';
+  if (/tenis|tennis|wta|atp/.test(sport)) return 'Tenis';
+  if (/voleibol|volleyball/.test(sport)) return 'Voleibol';
+  if (/hockey/.test(sport)) return 'Hockey';
+  if (/rugby/.test(sport)) return 'Rugby';
+  if (/dardos|darts/.test(sport)) return 'Dardos';
+  if (/beisbol|baseball|mlb/.test(sport)) return 'Béisbol';
+  if (/mma|ufc|artes marciales/.test(sport)) return 'MMA';
+  if (/cricket/.test(sport)) return 'Críquet';
+  if (/golf/.test(sport)) return 'Golf';
+  if (/snooker|billar/.test(sport)) return 'Snooker';
+  if (/esport|e-sport|gaming/.test(sport)) return 'eSports';
+  return value ? 'Otros' : 'Sin especificar';
 }
 function renderNextEvent() {
   if (!$('#next-event')) return;
@@ -560,7 +589,7 @@ function renderNextEvent() {
 function renderData() {
   const houses = new Map(), sports = new Map();
   bets.forEach(bet => {
-    const sport = bet.sport || 'Sin especificar';
+    const sport = normalizeSport(bet.sport);
     const group = sports.get(sport) || { count: 0, potential: 0 };
     group.count += 1;
     if (openBet(bet) && !needsReview(bet)) group.potential += potential(bet);
@@ -574,6 +603,7 @@ function renderData() {
   });
   const houseList = [...houses.entries()].sort((a, b) => b[1].amount - a[1].amount);
   const sportList = [...sports.entries()].sort((a, b) => b[1].count - a[1].count);
+  renderCosts();
   $('#bookmaker-count').textContent = houseList.length;
   $('#bookmaker-volume').textContent = money(bets.reduce((sum, bet) => sum + totalStake(bet), 0));
   const maxHouseAmount = Math.max(1, ...houseList.map(([, item]) => item.amount));
@@ -607,24 +637,27 @@ function updateDashboard() {
   const pending = bets.filter(openBet).length;
   const monthBets = bets.filter(b => String(b.date || '').slice(0, 7) === today.slice(0, 7));
   const yearBets = bets.filter(b => String(b.date || '').slice(0, 4) === today.slice(0, 4));
-  const writePeriod = (periodBets, profitId, summaryId) => {
+  const writePeriod = (periodBets, profitId, summaryId, period) => {
     const settled = periodBets.filter(b => ['won', 'lost', 'void'].includes(b.result));
-    const profit = settled.reduce((sum, b) => sum + Number(b.actualProfit || 0), 0);
+    const gross = settled.reduce((sum, b) => sum + Number(b.actualProfit || 0), 0);
+    const cost = expenses.filter(item => period === 'month' ? String(item.date).slice(0, 7) === today.slice(0, 7) : String(item.date).slice(0, 4) === today.slice(0, 4)).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const profit = gross - cost;
     const wins = settled.filter(b => b.result === 'won').length;
     const losses = settled.filter(b => b.result === 'lost').length;
     const voids = settled.filter(b => b.result === 'void').length;
     $('#' + profitId).textContent = money(profit);
-    $('#' + summaryId).textContent = settled.length + ' verificadas de ' + periodBets.length + ' · ' + wins + ' ganadas · ' + losses + ' perdidas' + (voids ? ' · ' + voids + ' anuladas' : '');
+    $('#' + summaryId).textContent = settled.length + ' verificadas de ' + periodBets.length + ' · ' + wins + ' ganadas · ' + losses + ' perdidas' + (voids ? ' · ' + voids + ' anuladas' : '') + (cost ? ' · ' + money(cost) + ' en gastos' : '');
   };
   $('#total-profit').textContent = money(potentialToday);
   renderMonthlyProfitChart();
   $('#pending-count').textContent = pending;
   $('#total-staked').textContent = money(todayBets.reduce((s, b) => s + totalStake(b), 0));
   $('#daily-count').textContent = todayBets.length;
-  writePeriod(monthBets, 'month-profit', 'month-summary');
-  writePeriod(yearBets, 'year-profit', 'year-summary');
-  $('#promo-page-earned').textContent = money(bets.filter(b => b.type === 'Freebet' && b.result === 'won').reduce((s, b) => s + Number(b.actualProfit || 0), 0));
-  $('#promo-count').textContent = bets.filter(b => b.type === 'Freebet').length;
+  writePeriod(monthBets, 'month-profit', 'month-summary', 'month');
+  writePeriod(yearBets, 'year-profit', 'year-summary', 'year');
+  const promoEarned = $('#promo-page-earned'), promoCount = $('#promo-count');
+  if (promoEarned) promoEarned.textContent = money(bets.filter(b => b.type === 'Freebet' && b.result === 'won').reduce((s, b) => s + Number(b.actualProfit || 0), 0));
+  if (promoCount) promoCount.textContent = bets.filter(b => b.type === 'Freebet').length;
   $('#bet-count').textContent = bets.length;
   renderRows(); renderDays(); renderNextEvent(); renderData(); bindBetActions();
 }
@@ -645,9 +678,23 @@ function settleBet(id, result) {
   }
   bet.result = result; bet.actualProfit = actualProfit; bet.verifiedAt = new Date().toISOString(); save();
 }
+function applyBetFormKind(form, selectedKind) {
+  const kind = selectedKind === 'Freebet' ? 'Freebet simple' : selectedKind;
+  form.dataset.kind = kind;
+  form.elements.betKind.value = kind.startsWith('Freebet') ? 'Freebet' : kind;
+  $('#modal-title').textContent = kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
+  const single = kind !== 'Surebet';
+  form.classList.toggle('single-mode', single);
+  form.classList.toggle('freebet-mode', kind === 'Freebet simple');
+  form.elements.result.closest('.single-result-row').hidden = !single;
+  form.elements.result.value = 'pending';
+  form.elements.stake1.closest('label').firstChild.textContent = kind === 'Freebet simple' ? 'Valor freebet (€)' : 'Apuesta (€)';
+  form.querySelector('[data-leg-editor="second"]').hidden = single;
+  ['bookmaker2','selection2','odds2','stake2','profit2'].forEach(name => { form.elements[name].required = !single; });
+}
 function openModal(prefill = {}, kind = 'Surebet') {
   const form = $('#bet-form'); form.reset(); form.elements.date.value = todayKey();
-  form.dataset.kind = kind;
+  applyBetFormKind(form, kind);
   $('#modal-title').textContent = kind.startsWith('Freebet') ? 'Registrar freebet' : kind === 'Apuesta simple' ? 'Registrar apuesta simple' : 'Registrar surebet';
   const soon = new Date(Date.now() + 3600000); soon.setMinutes(0, 0, 0);
   form.elements.eventAt.value = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}T${String(soon.getHours()).padStart(2, '0')}:00`;
@@ -656,15 +703,7 @@ function openModal(prefill = {}, kind = 'Surebet') {
   if (!hint) { hint = document.createElement('div'); hint.id = 'capture-link-hint'; hint.className = 'form-hint capture-linked-hint'; form.prepend(hint); }
   hint.hidden = !pendingCaptureId;
   hint.textContent = pendingCaptureId ? `La captura «${pendingCaptureName}» quedará adjunta. Revisa los datos reconocidos antes de guardar.` : '';
-  const single = kind !== 'Surebet';
-  form.classList.toggle('single-mode', single);
-  form.classList.toggle('freebet-mode', kind === 'Freebet simple');
-  form.elements.result.closest('.single-result-row').hidden = !single;
-  form.elements.result.value = 'pending';
-  form.elements.stake1.closest('label').querySelector('span')?.remove();
-  form.elements.stake1.closest('label').firstChild.textContent = kind === 'Freebet simple' ? 'Valor freebet (€)' : 'Apuesta (€)';
-  form.querySelector('[data-leg-editor="second"]').hidden = single;
-  ['bookmaker2','selection2','odds2','stake2','profit2'].forEach(name => { form.elements[name].required = !single; });
+  applyBetFormKind(form, kind);
   const cloudCaptureChoice = form.querySelector('.cloud-upload-choice');
   cloudCaptureChoice.hidden = !pendingCaptureId;
   form.elements.uploadCaptureCloud.disabled = !(pendingCaptureId && cloudUser);
@@ -709,7 +748,8 @@ $('#cloud-account').addEventListener('click', async () => {
 $$('.nav-item').forEach(link => link.addEventListener('click', e => { e.preventDefault(); showPage(link.dataset.page); }));
 $('#admin-users-refresh').addEventListener('click', loadAdminUsers);
 $$('[data-page-link]').forEach(link => link.addEventListener('click', () => showPage(link.dataset.pageLink)));
-$$('[data-open-form]').forEach(button => button.addEventListener('click', () => openModal({}, button.dataset.kind || 'Surebet')));
+$('[data-open-form]').forEach(button => button.addEventListener('click', () => openModal({}, button.dataset.kind || 'Surebet')));
+$('#bet-form').elements.betKind.addEventListener('change', event => applyBetFormKind($('#bet-form'), event.target.value));
 $('#close-modal').addEventListener('click', closeModal); $('#cancel-modal').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeProfile(); } });
@@ -758,6 +798,54 @@ $('#bet-form').addEventListener('submit', async e => {
 });
 
 $('#filter-type').addEventListener('change', renderRows);
+$('#cost-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget, data = new FormData(form), amount = Number(data.get('amount'));
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  const item = { id: crypto.randomUUID(), date: data.get('date'), concept: data.get('concept').trim(), amount };
+  expenses.push(item);
+  const localKey = cloudUser ? `${EXPENSES_KEY}:${cloudUser.id}` : EXPENSES_KEY;
+  localStorage.setItem(localKey, JSON.stringify(expenses));
+  updateDashboard();
+  const status = $('#cost-status');
+  try {
+    if (cloudUser && cloud && cloudLoaded) {
+      const metadata = { ...(cloudUser.user_metadata || {}), bet4fun_access_costs: expenses };
+      const { data: updated, error } = await cloud.auth.updateUser({ data: metadata });
+      if (error) throw error;
+      cloudUser = updated.user;
+    }
+    status.textContent = cloudUser ? 'Gasto guardado y sincronizado con tu cuenta.' : 'Gasto guardado en este dispositivo. Inicia sesión para sincronizarlo.';
+    form.reset(); form.elements.date.value = todayKey();
+  } catch (error) {
+    expenses = expenses.filter(entry => entry.id !== item.id);
+    localStorage.setItem(localKey, JSON.stringify(expenses)); updateDashboard();
+    status.textContent = `No se pudo guardar el gasto: ${error.message}`;
+  }
+});
+$('#cost-list').addEventListener('click', async event => {
+  const button = event.target.closest('[data-delete-expense]'); if (!button) return;
+  const item = expenses.find(entry => entry.id === button.dataset.deleteExpense); if (!item) return;
+  if (!window.confirm(`¿Eliminar el gasto «${item.concept}» de ${money(item.amount)}?`)) return;
+  const previous = expenses;
+  expenses = expenses.filter(entry => entry.id !== item.id);
+  const localKey = cloudUser ? `${EXPENSES_KEY}:${cloudUser.id}` : EXPENSES_KEY;
+  localStorage.setItem(localKey, JSON.stringify(expenses)); updateDashboard();
+  try {
+    if (cloudUser && cloud && cloudLoaded) {
+      const metadata = { ...(cloudUser.user_metadata || {}), bet4fun_access_costs: expenses };
+      const { data, error } = await cloud.auth.updateUser({ data: metadata });
+      if (error) throw error;
+      cloudUser = data.user;
+    }
+    $('#cost-status').textContent = 'Gasto eliminado.';
+  } catch (error) {
+    expenses = previous; localStorage.setItem(localKey, JSON.stringify(expenses)); updateDashboard();
+    $('#cost-status').textContent = `No se pudo eliminar: ${error.message}`;
+  }
+});
+$('#cost-form').elements.date.value = todayKey();
+
 $('#notes-month').addEventListener('change', renderNoteAnalysis);
 showPage(location.hash.slice(1) && $(`#page-${location.hash.slice(1)}`) ? location.hash.slice(1) : 'dashboard');
 updateDashboard(); setInterval(updateDashboard, 30000);
