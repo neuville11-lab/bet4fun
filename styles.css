@@ -198,3 +198,16 @@ a.sb-bookmaker-link:hover{color:#5d762b;border-color:#8ba244}
   .full-list .review-actions button{font-size:8px}
   .full-list .analysis-locked-hint{width:100%}
 }
+
+
+/* Apuestas liquidadas en un desplegable independiente */
+.finished-bets-panel{margin:18px 0 15px;border:1px solid #c9c4b5;background:#f5f2e8;box-shadow:3px 3px 0 #17212a12}
+.finished-bets-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;color:#17212a;font:800 19px 'Barlow Condensed';text-transform:uppercase}
+.finished-bets-panel>summary::-webkit-details-marker{display:none}
+.finished-bets-panel>summary:after{content:"＋";margin-left:auto;color:#a32d28;font:700 19px 'DM Mono'}
+.finished-bets-panel[open]>summary:after{content:"−"}
+.finished-bets-panel>summary b{padding:5px 8px;background:#e8e4d8;color:#59625d;font:9px 'DM Mono';letter-spacing:.3px}
+.finished-bets-panel .table-wrap{padding:0 10px 10px}
+.finished-bets-panel table{min-width:960px}
+.finished-bets-panel .empty-note{margin:0 10px 12px}
+@media(max-width:760px){.finished-bets-panel>summary{padding:12px;font-size:17px}.finished-bets-panel .table-wrap{padding:0 7px 8px}}
