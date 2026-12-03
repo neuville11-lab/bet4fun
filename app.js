@@ -308,6 +308,14 @@ function bindBetActions() {
 }
 
 
+// Delegación necesaria porque las filas se regeneran al filtrar o actualizar la lista.
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-edit-odds]');
+  if (!button) return;
+  event.preventDefault();
+  editBetOdds(button.dataset.editOdds, Number(button.dataset.legIndex));
+});
+
 function estimatedLegProfit(bet, legIndex, odds) {
   const leg = bet.legs[legIndex];
   if (!openBet(bet) || bet.type === 'Freebet' || /\b(contra|lay)\b/i.test(leg.selection || '')) return null;
