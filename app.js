@@ -946,7 +946,9 @@ function parseCaptureBet(words, rawText, imageWidth) {
   const clean = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const allText = String(rawText || lines.map(line => line.text).join('\n'));
   const dateMatch = allText.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\D{0,12}(\d{1,2}):(\d{2})/);
-  const eventIndex = lines.findIndex(line => /\s(?:vs\.?|[-–—])\s/i.test(line.text) && line.text.length > 9 && !/superior|inferior|over|under|mas de|menos de/i.test(line.text));
+  // Filter mobile status/browser chrome before choosing the event title.
+  const mobileChrome = line => /\b(?:lowi|movistar|vodafone|orange|yoigo|o2|5g|4g|wifi|lte)\b|\b\d{1,2}:\d{2}\b|\b\d{1,3}\s*%/i.test(line.text);
+  const eventIndex = lines.findIndex(line => /\s(?:vs\.?|[-–—])\s/i.test(line.text) && line.text.length > 9 && !mobileChrome(line) && !/superior|inferior|over|under|mas de|menos de/i.test(line.text));
   const event = eventIndex >= 0 ? lines[eventIndex].text.replace(/\s+/g, ' ').replace(/\s+\d+(?:[.,]\d+)?\s*%\s*$/, '').trim() : '';
   const heading = eventIndex > 0 ? lines.slice(0, eventIndex).reverse().find(line => line.text.trim() && !/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|evento en|cuota|apuesta|roi/i.test(line.text))?.text : '';
   const headingWords = String(heading || '').trim().split(/\s+/).filter(Boolean);
@@ -954,7 +956,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
     headingWords.every(word => /^[\p{L}][\p{L}'’.-]*$/u.test(word)) &&
     !/baloncesto|basket|futbol|football|tenis|tennis|nba|liga|champions|league|total|superior|inferior|servette|barcelona/i.test(heading);
   const player = plausiblePlayer ? titleCaseName(heading) : '';
-  const sportPattern = /baloncesto|basketball|basket|futbol|football|soccer|hockey|floorball|tenis|tennis|beisbol|baseball|rugby|voleibol|volleyball|balonmano|handball|golf|boxeo|boxing|mma|ufc|formula\s*1|\bf1\b|ciclismo|cycling|natacion|swimming|atletismo|\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|laliga|premier\s+league|champions\s+league/i;
+  const sportPattern = /baloncesto|basketball|basket|futbol|football|soccer|hockey|floorball|tenis|tennis|beisbol|baseball|rugby|voleibol|volleyball|balonmano|handball|golf|boxeo|boxing|mma|ufc|dardos|darts|formula\s*1|\bf1\b|ciclismo|cycling|natacion|swimming|atletismo|\bnba\b|\bnfl\b|\bmlb\b|\bnhl\b|laliga|premier\s+league|champions\s+league/i;
   const sportLine = lines.findIndex((line, index) => index !== eventIndex && sportPattern.test(clean(line.text)));
   const sport = sportLine >= 0 ? lines[sportLine].text.replace(/\s+/g, ' ').trim() : '';
   const date = dateMatch ? `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}` : '';
@@ -976,7 +978,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
   const oddsStart = headerX('cuota');
   const stakeStart = headerX('apuesta');
   const profitStart = headerX('beneficio');
-  const bookmakers = ['jokerbet', 'winamax', 'pokerstars', 'ol ybet', 'olybet', 'retabet', 'wplay', 'bet365', 'betfair', 'betway', 'bwin', 'codere', 'luckia', 'marathonbet', '1xbet', 'sportium', 'pinnacle', 'betano', 'novibet', 'suertia'];
+  const bookmakers = ['jokerbet', 'winamax', 'pokerstars', 'ol ybet', 'olybet', 'retabet', 'wplay', 'bet365', 'betfair', 'betway', 'bwin', 'codere', 'luckia', 'marathonbet', '1xbet', 'sportium', 'pinnacle', 'betano', 'novibet', 'suertia', 'casinobarcelona', 'yaasscasino'];
   const legRows = [];
   lines.forEach(line => {
     const rowWords = line.words.slice().sort((a, b) => centerX(a) - centerX(b));
@@ -1002,10 +1004,9 @@ function parseCaptureBet(words, rawText, imageWidth) {
     if (!leftWords.length) return;
     const normalizedLeft = clean(leftWords.map(word => word.text).join(' ')).replace(/[^a-z0-9]/g, '');
     const knownBook = bookmakers.find(name => normalizedLeft.includes(name.replace(/[^a-z0-9]/g, '')));
-    const regionIndex = leftWords.findIndex(word => /^\(?[A-Z]{2,3}\)?$/.test(word.text.trim()));
-    // Do not turn event headings, table labels, or arbitrary words into a
-    // bookmaker just because the line also contains some numbers.
-    if (!knownBook && regionIndex < 0) return;
+    // Require a recognizable betting brand. Region labels such as (ES) alone
+    // must never turn phone status text or unrelated numbers into an extra leg.
+    if (!knownBook) return;
     const quotaBoundary = oddsStart ?? (oddsX * 0.42);
     let bookmakerWords;
     if (knownBook) {
@@ -1013,8 +1014,7 @@ function parseCaptureBet(words, rawText, imageWidth) {
       const wordsText = tokens.map(word => word.text);
       const brandIndex = wordsText.findIndex(word => clean(word).replace(/[^a-z0-9]/g, '').includes(knownBook.replace(/[^a-z0-9]/g, '')));
       bookmakerWords = brandIndex >= 0 ? tokens.slice(brandIndex, brandIndex + 2) : tokens;
-    } else if (regionIndex >= 0) bookmakerWords = leftWords.slice(0, regionIndex);
-    else bookmakerWords = leftWords.filter(word => centerX(word) < quotaBoundary);
+    } else bookmakerWords = leftWords.filter(word => centerX(word) < quotaBoundary);
     const bookmaker = bookmakerWords.map(word => word.text).filter(word => !/^\(?[A-Z]{2,3}\)?$/.test(word.trim())).join(' ').trim();
     const selectionWords = rowWords.filter(word => centerX(word) >= quotaBoundary - 0.01 && centerX(word) < oddsX - 0.02);
     const selection = selectionWords.map(word => word.text).join(' ').replace(/\s+/g, ' ').trim();
@@ -1039,16 +1039,21 @@ function parseCaptureBet(words, rawText, imageWidth) {
 }
 async function prepareCaptureImage(blob) {
   const bitmap = await createImageBitmap(blob);
+  // Phone screenshots contain status and browser bars plus a large blank page.
+  // OCR the Surebet viewport at higher effective resolution when the image is portrait.
+  const portrait = bitmap.height > bitmap.width * 1.35;
+  const cropY = portrait ? Math.round(bitmap.height * 0.105) : 0;
+  const cropHeight = portrait ? Math.min(bitmap.height - cropY, Math.round(bitmap.height * 0.36)) : bitmap.height;
   const scale = Math.min(3, Math.max(2, 2200 / bitmap.width));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
+  canvas.height = Math.round(cropHeight * scale);
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, cropY, bitmap.width, cropHeight, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
   const image = context.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < image.data.length; i += 4) {
